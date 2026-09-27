@@ -1,0 +1,5 @@
+.env
+.venv/
+poll_everywhere_profile/
+__pycache__/
+*.py[cod]
