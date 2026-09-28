@@ -174,6 +174,9 @@ async def run_responder():
 
             LOGGER.info("Presentation opened. Waiting for the configured schedule.")
 
+            last_status = None
+            last_page_text = None
+
             while True:
                 await wait_until_schedule()
                 LOGGER.info("Loading presentation for scheduled status check.")
@@ -187,8 +190,25 @@ async def run_responder():
                 await poll_monitor.set_screen_name(page)
                 await page.wait_for_timeout(3000)
 
+                page_text = await page.locator("body").inner_text()
+                normalized_page_text = " ".join(page_text.split())
                 status = await poll_monitor.determine_status(page)
                 LOGGER.info("Presentation status: %s", status)
+
+                change_reasons = []
+                if status != last_status:
+                    change_reasons.append("status changed")
+                if normalized_page_text != last_page_text:
+                    change_reasons.append("page text changed")
+                if change_reasons:
+                    LOGGER.info(
+                        "Saving screenshot because %s.",
+                        " and ".join(change_reasons),
+                    )
+                    await poll_monitor.save_screenshot(page, status)
+
+                last_status = status
+                last_page_text = normalized_page_text
 
                 if status == "OPEN":
                     LOGGER.info("OPEN confirmed; selecting the first answer choice.")
